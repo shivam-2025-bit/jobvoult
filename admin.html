@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobVault — Admin Panel</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#080810; --bg-card:#0f0f1a; --bg-elevated:#17172a; --bg-border:#22223a;
+      --amber:#f5a623; --amber-dim:rgba(245,166,35,0.15);
+      --text:#eeeef8; --muted:#7a7a9a;
+      --green:#22c55e; --red:#ef4444; --blue:#3b82f6;
+      --font-d:'Syne',sans-serif; --font-b:'DM Sans',sans-serif; --r:10px;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:var(--font-b);background:var(--bg);color:var(--text);min-height:100vh}
+    button{cursor:pointer;border:none;font-family:var(--font-b)}
+    input,select,textarea{font-family:var(--font-b)}
+    ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--bg)}
+    ::-webkit-scrollbar-thumb{background:var(--bg-border);border-radius:99px}
+    .hidden{display:none!important}
+
+    /* LOGIN */
+    .login-wrap{
+      min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+      background:radial-gradient(ellipse at 50% 0%,rgba(245,166,35,0.07) 0%,transparent 60%);
+    }
+    .login-card{background:var(--bg-card);border:1px solid var(--bg-border);border-radius:20px;padding:40px;width:100%;max-width:400px}
+    .login-logo{font-family:var(--font-d);font-size:1.6rem;font-weight:800;margin-bottom:6px}
+    .login-logo span{color:var(--amber)}
+    .login-sub{color:var(--muted);font-size:0.9rem;margin-bottom:32px}
+    .form-group{margin-bottom:16px}
+    .form-label{display:block;font-size:0.8rem;font-weight:600;color:var(--muted);margin-bottom:6px;letter-spacing:.3px}
+    .form-input{width:100%;background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--text);padding:12px 14px;border-radius:var(--r);font-size:.95rem;outline:none;transition:border-color .2s}
+    .form-input:focus{border-color:var(--amber)}
+    .btn-login{width:100%;background:var(--amber);color:#000;padding:13px;border-radius:var(--r);font-weight:700;font-size:1rem;margin-top:8px;transition:background .2s}
+    .btn-login:hover{background:#e09410}
+    .login-error{color:var(--red);font-size:.82rem;margin-top:10px;text-align:center;min-height:18px}
+
+    /* LAYOUT */
+    .admin-layout{display:flex;min-height:100vh}
+
+    /* SIDEBAR */
+    .sidebar{width:230px;flex-shrink:0;background:var(--bg-card);border-right:1px solid var(--bg-border);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto}
+    .sidebar-logo{padding:22px 18px;font-family:var(--font-d);font-size:1.2rem;font-weight:800;border-bottom:1px solid var(--bg-border)}
+    .sidebar-logo span{color:var(--amber)}
+    .sidebar-logo small{display:block;font-size:.68rem;font-weight:400;color:var(--muted);margin-top:2px}
+    .sidebar-nav{padding:14px 0;flex:1}
+    .sidebar-nav-item{display:flex;align-items:center;gap:10px;padding:11px 18px;color:var(--muted);font-size:.88rem;font-weight:500;cursor:pointer;transition:all .18s;border-right:3px solid transparent}
+    .sidebar-nav-item:hover{color:var(--text);background:var(--bg-elevated)}
+    .sidebar-nav-item.active{color:var(--amber);background:var(--amber-dim);border-right-color:var(--amber)}
+    .sidebar-footer{padding:14px 18px;border-top:1px solid var(--bg-border)}
+    .admin-email-display{font-size:.75rem;color:var(--muted);margin-bottom:10px;word-break:break-all}
+    .btn-logout{width:100%;background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--muted);padding:9px;border-radius:var(--r);font-size:.85rem;transition:all .18s}
+    .btn-logout:hover{background:var(--red);color:#fff;border-color:var(--red)}
+
+    /* MAIN */
+    .main-content{flex:1;overflow-y:auto;padding:28px;max-width:100%}
+    .page-header{margin-bottom:26px}
+    .page-title{font-family:var(--font-d);font-size:1.5rem;font-weight:800;letter-spacing:-.5px}
+    .page-sub{color:var(--muted);font-size:.88rem;margin-top:4px}
+
+    /* STATS */
+    .stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:26px}
+    .stat-card{background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--r);padding:18px;position:relative;overflow:hidden}
+    .stat-card::before{content:'';position:absolute;top:0;right:0;width:55px;height:55px;border-radius:0 var(--r) 0 100%;background:var(--amber-dim)}
+    .stat-icon{font-size:1.3rem;margin-bottom:8px}
+    .stat-value{font-family:var(--font-d);font-size:1.8rem;font-weight:800;color:var(--amber)}
+    .stat-label{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+
+    /* TABS */
+    .tabs{display:flex;gap:4px;background:var(--bg-elevated);border-radius:var(--r);padding:4px;margin-bottom:22px;width:fit-content;flex-wrap:wrap}
+    .admin-tab-btn{padding:8px 16px;border-radius:7px;background:transparent;color:var(--muted);font-weight:600;font-size:.85rem;transition:all .18s}
+    .admin-tab-btn:hover{color:var(--text)}
+    .admin-tab-btn.active{background:var(--amber);color:#000}
+    .admin-tab-panel{display:none}
+    .admin-tab-panel.active{display:block}
+
+    /* TOOLBAR */
+    .panel-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:18px;flex-wrap:wrap}
+    .toolbar-left{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .search-input{background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--text);padding:10px 13px;border-radius:var(--r);font-size:.85rem;outline:none;width:220px;transition:border-color .2s}
+    .search-input:focus{border-color:var(--amber)}
+    .admin-cat-filter{padding:8px 13px;border-radius:var(--r);background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--muted);font-size:.8rem;font-weight:600;transition:all .18s;cursor:pointer}
+    .admin-cat-filter:hover,.admin-cat-filter.active{background:var(--amber-dim);color:var(--amber);border-color:var(--amber)}
+    .btn-add{background:var(--amber);color:#000;padding:10px 18px;border-radius:var(--r);font-weight:700;font-size:.88rem;display:flex;align-items:center;gap:6px;transition:background .2s}
+    .btn-add:hover{background:#e09410}
+    .btn-import{background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--text);padding:10px 15px;border-radius:var(--r);font-size:.85rem;font-weight:600;display:flex;align-items:center;gap:6px;transition:all .18s}
+    .btn-import:hover{border-color:var(--blue);color:var(--blue)}
+
+    /* TABLE */
+    .table-wrap{background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--r);overflow:hidden;overflow-x:auto}
+    table{width:100%;border-collapse:collapse;font-size:.86rem;min-width:700px}
+    thead tr{background:var(--bg-elevated)}
+    th{text-align:left;padding:11px 15px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--muted);border-bottom:1px solid var(--bg-border)}
+    td{padding:13px 15px;border-bottom:1px solid var(--bg-border);color:var(--muted);vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tr:hover td{background:rgba(255,255,255,0.015)}
+    .td-title{font-weight:600;color:var(--text)}
+    .td-sub{font-size:.76rem;color:var(--muted);margin-top:2px}
+    .tbl-badge{display:inline-block;padding:3px 8px;border-radius:99px;font-size:.68rem;font-weight:700;letter-spacing:.3px}
+    .tbl-badge-premium{background:rgba(245,166,35,.15);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+    .tbl-badge-free{background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.3)}
+    .tbl-btn{padding:6px 11px;border-radius:6px;font-size:.76rem;font-weight:700;transition:all .18s}
+    .tbl-btn-edit{background:rgba(245,166,35,.15);color:var(--amber);border:1px solid rgba(245,166,35,.3)}
+    .tbl-btn-edit:hover{background:var(--amber);color:#000}
+    .tbl-btn-delete{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+    .tbl-btn-delete:hover{background:var(--red);color:#fff}
+
+    /* Toggle */
+    .toggle-switch{position:relative;display:inline-block;width:38px;height:21px;cursor:pointer}
+    .toggle-switch input{opacity:0;width:0;height:0}
+    .toggle-slider{position:absolute;inset:0;background:var(--bg-border);border-radius:21px;transition:.3s}
+    .toggle-slider::before{content:'';position:absolute;width:15px;height:15px;border-radius:50%;background:#fff;left:3px;top:3px;transition:.3s}
+    .toggle-switch input:checked + .toggle-slider{background:var(--amber)}
+    .toggle-switch input:checked + .toggle-slider::before{transform:translateX(17px)}
+
+    /* MODALS */
+    .modal-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.85);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s}
+    .modal-overlay.open{opacity:1;pointer-events:all}
+    .modal{background:var(--bg-card);border:1px solid var(--bg-border);border-radius:18px;padding:30px;max-width:560px;width:100%;position:relative;transform:translateY(16px);transition:transform .22s;max-height:90vh;overflow-y:auto}
+    .modal-overlay.open .modal{transform:translateY(0)}
+    .modal-close{position:absolute;top:13px;right:13px;background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--muted);width:28px;height:28px;border-radius:50%;font-size:.85rem;transition:all .18s}
+    .modal-close:hover{background:var(--red);color:#fff;border-color:var(--red)}
+    .modal-title{font-family:var(--font-d);font-size:1.25rem;font-weight:700;margin-bottom:22px}
+    .modal-2col{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+    .modal-actions{display:flex;gap:10px;margin-top:22px}
+    .btn-save{flex:1;background:var(--amber);color:#000;padding:12px;border-radius:var(--r);font-weight:700;font-size:.95rem;transition:background .2s}
+    .btn-save:hover{background:#e09410}
+    .btn-save:disabled{opacity:.5;cursor:not-allowed}
+    .btn-cancel{background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--muted);padding:12px 20px;border-radius:var(--r);font-weight:600;font-size:.9rem;transition:all .18s}
+    .btn-cancel:hover{color:var(--text);border-color:var(--text)}
+    .delete-warning{text-align:center;padding:20px 0}
+    .delete-icon{font-size:3rem;margin-bottom:12px}
+    .delete-msg{color:var(--muted);font-size:.9rem;line-height:1.6;margin-bottom:20px}
+    .btn-confirm-delete{background:var(--red);color:#fff;padding:12px 28px;border-radius:var(--r);font-weight:700;font-size:.95rem;transition:background .2s}
+    .btn-confirm-delete:hover{background:#c73333}
+    textarea.form-input{min-height:100px;resize:vertical}
+    .price-field{display:none}
+    .checkbox-row{display:flex;align-items:center;gap:10px;padding:12px 0}
+    .checkbox-row input{width:18px;height:18px;accent-color:var(--amber);cursor:pointer}
+    .checkbox-row label{font-size:.9rem;font-weight:500;cursor:pointer}
+
+    /* TOAST */
+    .toast-wrap{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+    .admin-toast{background:var(--bg-elevated);border:1px solid var(--bg-border);border-radius:10px;padding:13px 16px;font-size:.88rem;display:flex;align-items:center;gap:10px;min-width:260px;box-shadow:0 4px 20px rgba(0,0,0,.5);animation:toastIn .3s ease}
+    .admin-toast.success{border-color:var(--green)}
+    .admin-toast.error{border-color:var(--red)}
+    @keyframes toastIn{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+
+    /* RESPONSIVE */
+    @media(max-width:900px){
+      .stats-row{grid-template-columns:repeat(2,1fr)}
+      .sidebar{width:180px}
+    }
+    @media(max-width:640px){
+      .admin-layout{flex-direction:column}
+      .sidebar{width:100%;height:auto;position:static}
+      .sidebar-nav{display:flex;flex-wrap:wrap;padding:8px}
+      .sidebar-nav-item{border-right:none;border-bottom:2px solid transparent;padding:8px 12px;border-radius:8px}
+      .sidebar-nav-item.active{border-bottom-color:var(--amber)}
+      .stats-row{grid-template-columns:1fr 1fr}
+      .modal-2col{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════════
+     LOGIN SCREEN
+════════════════════════════════════════════════ -->
+<div class="login-wrap" id="loginSection">
+  <div class="login-card">
+    <div class="login-logo">Job<span>Vault</span></div>
+    <div class="login-sub">Admin Panel — Restricted Access</div>
+    <div class="form-group">
+      <label class="form-label">Admin Email</label>
+      <input type="email" id="adminEmail" class="form-input" placeholder="admin@jobvault.in" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input type="password" id="adminPass" class="form-input" placeholder="Admin password" />
+    </div>
+    <div id="loginError" class="login-error"></div>
+    <button class="btn-login" id="adminLoginBtn">Login to Admin Panel →</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════
+     ADMIN PANEL
+════════════════════════════════════════════════ -->
+<div class="admin-layout hidden" id="adminPanel">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      Job<span>Vault</span>
+      <small>Admin Panel</small>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="sidebar-nav-item active" onclick="switchAdminTab('tabDashboard');setActiveNav(this)">
+        <span>📊</span> Dashboard
+      </div>
+      <div class="sidebar-nav-item" onclick="switchAdminTab('tabJobs');setActiveNav(this)">
+        <span>💼</span> Jobs <span id="jobsTabCount" style="margin-left:auto;font-size:.72rem;background:var(--amber-dim);color:var(--amber);padding:2px 7px;border-radius:99px">0</span>
+      </div>
+      <div class="sidebar-nav-item" onclick="switchAdminTab('tabUsers');setActiveNav(this)">
+        <span>👥</span> Users
+      </div>
+      <div class="sidebar-nav-item" onclick="switchAdminTab('tabTransactions');setActiveNav(this)">
+        <span>💳</span> Transactions
+      </div>
+      <div class="sidebar-nav-item" onclick="switchAdminTab('tabSettings');setActiveNav(this)">
+        <span>⚙️</span> Settings
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="admin-email-display" id="adminEmailDisplay">admin@jobvault.in</div>
+      <button class="btn-logout" id="adminLogoutBtn">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- ── DASHBOARD TAB ── -->
+    <div class="admin-tab-panel active" id="tabDashboard">
+      <div class="page-header">
+        <div class="page-title">Dashboard</div>
+        <div class="page-sub">Overview of your JobVault platform</div>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-value" id="statUsers">—</div>
+          <div class="stat-label">Total Users</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💼</div>
+          <div class="stat-value" id="statJobs">—</div>
+          <div class="stat-label">Total Jobs</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💳</div>
+          <div class="stat-value" id="statTransactions">—</div>
+          <div class="stat-label">Transactions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">💰</div>
+          <div class="stat-value" id="statRevenue">—</div>
+          <div class="stat-label">Total Revenue</div>
+        </div>
+      </div>
+
+      <!-- Recent Transactions preview -->
+      <div style="background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--r);padding:22px">
+        <div style="font-family:var(--font-d);font-weight:700;margin-bottom:16px;font-size:1rem">Recent Transactions</div>
+        <div class="table-wrap" style="border:none">
+          <table>
+            <thead><tr>
+              <th>Payment ID</th><th>User</th><th>Job</th><th>Amount</th><th>Status</th><th>Date</th>
+            </tr></thead>
+            <tbody id="transactionTableBody">
+              <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:24px">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── JOBS TAB ── -->
+    <div class="admin-tab-panel" id="tabJobs">
+      <div class="page-header">
+        <div class="page-title">Job Listings</div>
+        <div class="page-sub">Add, edit, and manage all job postings</div>
+      </div>
+
+      <div class="panel-toolbar">
+        <div class="toolbar-left">
+          <input type="text" class="search-input" id="adminJobSearch"
+                 placeholder="Search jobs…" oninput="adminSearchJobs()" />
+          <button class="admin-cat-filter active" onclick="adminFilterCategory('all')">All</button>
+          <button class="admin-cat-filter" onclick="adminFilterCategory('IT')">IT</button>
+          <button class="admin-cat-filter" onclick="adminFilterCategory('Government')">Govt</button>
+          <button class="admin-cat-filter" onclick="adminFilterCategory('Finance')">Finance</button>
+          <button class="admin-cat-filter" onclick="adminFilterCategory('Remote')">Remote</button>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn-import" onclick="openModal('apifyModal')">⬇ Import from Apify</button>
+          <button class="btn-add" onclick="openAddJobModal()">＋ Add Job</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Job Title</th><th>Category</th><th>Location</th>
+            <th>Salary</th><th>Type</th><th>Premium</th><th>Actions</th>
+          </tr></thead>
+          <tbody id="jobsTableBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:32px">Loading jobs…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── USERS TAB ── -->
+    <div class="admin-tab-panel" id="tabUsers">
+      <div class="page-header">
+        <div class="page-title">Users</div>
+        <div class="page-sub">All registered users on the platform</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Action</th></tr></thead>
+          <tbody id="usersTableBody">
+            <tr><td colspan="5" style="text-align:center;color:var(--muted);padding:32px">Loading users…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── TRANSACTIONS TAB ── -->
+    <div class="admin-tab-panel" id="tabTransactions">
+      <div class="page-header">
+        <div class="page-title">Transactions</div>
+        <div class="page-sub">All Razorpay payment records</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th>Payment ID</th><th>User ID</th><th>Job</th><th>Amount</th><th>Status</th><th>Date</th>
+          </tr></thead>
+          <tbody id="allTransactionTableBody">
+            <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS TAB ── -->
+    <div class="admin-tab-panel" id="tabSettings">
+      <div class="page-header">
+        <div class="page-title">Settings</div>
+        <div class="page-sub">Platform configuration</div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:800px">
+        <div style="background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--r);padding:22px">
+          <div style="font-family:var(--font-d);font-weight:700;margin-bottom:16px">Default Premium Price</div>
+          <div class="form-group">
+            <label class="form-label">Price (₹)</label>
+            <input type="number" class="form-input" id="settingDefaultPrice" placeholder="99" />
+          </div>
+          <button class="btn-save" onclick="saveSetting('defaultPrice', document.getElementById('settingDefaultPrice').value)">Save</button>
+        </div>
+        <div style="background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--r);padding:22px">
+          <div style="font-family:var(--font-d);font-weight:700;margin-bottom:16px">Apify Configuration</div>
+          <div class="form-group">
+            <label class="form-label">API Token</label>
+            <input type="text" class="form-input" id="settingApifyToken" placeholder="apify_api_..." />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Actor ID</label>
+            <input type="text" class="form-input" id="settingApifyActor" placeholder="apify~indeed-scraper" />
+          </div>
+          <button class="btn-save" onclick="saveApifySettings()">Save Settings</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div><!-- end .admin-layout -->
+
+
+<!-- ════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════ -->
+
+<!-- Add / Edit Job Modal -->
+<div class="modal-overlay" id="jobModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('jobModal')">✕</button>
+    <div class="modal-title" id="jobModalTitle">Add New Job</div>
+    <input type="hidden" id="jobId" />
+    <div class="modal-2col">
+      <div class="form-group">
+        <label class="form-label">Job Title *</label>
+        <input type="text" id="fTitle" class="form-input" placeholder="e.g. Senior React Developer" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Company Name *</label>
+        <input type="text" id="fCompany" class="form-input" placeholder="e.g. TechCorp India" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location *</label>
+        <input type="text" id="fLocation" class="form-input" placeholder="e.g. Bangalore, KA" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Salary (optional)</label>
+        <input type="text" id="fSalary" class="form-input" placeholder="e.g. ₹12-18 LPA" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Category</label>
+        <select id="fCategory" class="form-input">
+          <option value="IT">IT & Tech</option>
+          <option value="Government">Government</option>
+          <option value="Finance">Finance</option>
+          <option value="Remote">Remote</option>
+          <option value="Healthcare">Healthcare</option>
+          <option value="Education">Education</option>
+          <option value="Sales">Sales</option>
+          <option value="Design">Design</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Application URL</label>
+        <input type="url" id="fUrl" class="form-input" placeholder="https://apply.example.com" />
+      </div>
+    </div>
+
+    <div class="form-group" style="margin-top:6px">
+      <label class="form-label">Job Description</label>
+      <textarea id="fDescription" class="form-input" placeholder="Full job description, responsibilities, requirements…"></textarea>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="fIsPremium" onchange="togglePriceField()" />
+      <label for="fIsPremium">Mark as Premium Job</label>
+    </div>
+
+    <div class="form-group price-field" id="priceField">
+      <label class="form-label">Unlock Price (₹)</label>
+      <input type="number" id="fPrice" class="form-input" placeholder="99" value="99" min="1" />
+    </div>
+
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('jobModal')">Cancel</button>
+      <button class="btn-save" id="saveJobBtn">Save Job</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Confirm Modal -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal" style="max-width:380px">
+    <button class="modal-close" onclick="closeModal('deleteModal')">✕</button>
+    <div class="delete-warning">
+      <div class="delete-icon">🗑️</div>
+      <div style="font-family:var(--font-d);font-weight:700;font-size:1.15rem;margin-bottom:8px">Delete Job?</div>
+      <div class="delete-msg">
+        You are about to permanently delete:<br/>
+        <strong id="deleteJobTitle" style="color:var(--text)"></strong><br/>
+        This action cannot be undone.
+      </div>
+      <div style="display:flex;gap:10px;justify-content:center">
+        <button class="btn-cancel" onclick="closeModal('deleteModal')">Cancel</button>
+        <button class="btn-confirm-delete" id="confirmDeleteBtn">Delete</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Apify Import Modal -->
+<div class="modal-overlay" id="apifyModal">
+  <div class="modal" style="max-width:460px">
+    <button class="modal-close" onclick="closeModal('apifyModal')">✕</button>
+    <div class="modal-title">⬇ Import from Apify</div>
+    <p style="color:var(--muted);font-size:.88rem;margin-bottom:20px;line-height:1.6">
+      Fetch jobs from your last Apify actor run and import them into Firestore.
+      Run your actor first from <a href="https://console.apify.com" target="_blank" style="color:var(--amber)">console.apify.com</a>.
+    </p>
+    <div class="form-group">
+      <label class="form-label">Apify API Token</label>
+      <input type="text" id="apifyToken" class="form-input" placeholder="apify_api_XXXXXXXXXX" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Actor ID</label>
+      <input type="text" id="apifyActorId" class="form-input" placeholder="apify~indeed-scraper" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('apifyModal')">Cancel</button>
+      <button class="btn-save" id="importApifyBtn" onclick="bulkImportApify()">Import Jobs</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-wrap" id="toastContainer"></div>
+
+<script>
+  // Helper: set active sidebar nav item
+  window.setActiveNav = function(el) {
+    document.querySelectorAll('.sidebar-nav-item').forEach(i => i.classList.remove('active'));
+    el.classList.add('active');
+  };
+
+  // Settings save (store in Firestore)
+  window.saveSetting = async function(key, value) {
+    if (!value) { window.showToast && showToast('Enter a value first', 'error'); return; }
+    try {
+      const { db } = await import('./firebase-config.js');
+      const { doc, setDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      await setDoc(doc(db, 'settings', key), { value, updatedAt: new Date() });
+      showToast('Setting saved ✅', 'success');
+    } catch(e) { showToast('Save failed: ' + e.message, 'error'); }
+  };
+
+  window.saveApifySettings = function() {
+    const token = document.getElementById('settingApifyToken').value;
+    const actor = document.getElementById('settingApifyActor').value;
+    saveSetting('apifyToken', token);
+    saveSetting('apifyActorId', actor);
+  };
+
+  // Switch tab from transactions panel to load all
+  const origSwitch = window.switchAdminTab;
+  window.switchAdminTab = function(tabId) {
+    document.querySelectorAll('.admin-tab-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById(tabId)?.classList.add('active');
+    if (tabId === 'tabUsers') window.loadUsersTab && loadUsersTab();
+    if (tabId === 'tabTransactions') loadAllTransactions();
+    if (tabId === 'tabDashboard') window.loadDashboardData && loadDashboardData();
+  };
+
+  async function loadAllTransactions() {
+    try {
+      const { db } = await import('./firebase-config.js');
+      const { collection, getDocs, query, orderBy } =
+        await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+      const snap = await getDocs(query(collection(db,'transactions'), orderBy('createdAt','desc')));
+      const txns = snap.docs.map(d => ({id:d.id,...d.data()}));
+      const el = document.getElementById('allTransactionTableBody');
+      if (!el) return;
+      if (!txns.length) {
+        el.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px">No transactions yet</td></tr>`;
+        return;
+      }
+      el.innerHTML = txns.map(t => `
+        <tr>
+          <td style="font-family:monospace;font-size:.76rem">${(t.razorpayPaymentId||t.id||'—').substring(0,18)}</td>
+          <td style="font-size:.76rem">${(t.userId||'—').substring(0,12)}…</td>
+          <td>${t.jobTitle||t.jobId||'—'}</td>
+          <td style="color:var(--amber);font-weight:700">₹${t.amount||0}</td>
+          <td><span class="tbl-badge ${t.status==='success'?'tbl-badge-free':'tbl-badge-premium'}">${t.status||'—'}</span></td>
+          <td style="color:var(--muted);font-size:.8rem">${t.createdAt?.toDate ? t.createdAt.toDate().toLocaleDateString('en-IN') : '—'}</td>
+        </tr>`).join('');
+    } catch(err) { console.error(err); }
+  }
+</script>
+<script type="module" src="admin.js"></script>
+</body>
+</html>

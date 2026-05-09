@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JobVault — Find Your Dream Job</title>
+  <meta name="description" content="Browse thousands of curated jobs across IT, Government, Finance, Remote and more. Unlock premium listings with verified details." />
+  <link rel="stylesheet" href="style.css" />
+  <!-- Razorpay SDK -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     NAVBAR
+════════════════════════════════════════════════════════ -->
+<nav class="navbar">
+  <a href="#" class="navbar-brand" onclick="backToHome()">Job<span>Vault</span></a>
+
+  <div class="navbar-links" id="navLinks">
+    <a href="#categoriesSection">Categories</a>
+    <a href="#jobsSection">Browse Jobs</a>
+    <button id="btnDashboard" class="hidden" onclick="openDashboard()">My Dashboard</button>
+    <button id="btnSignIn"  class="btn-auth" onclick="openAuthModal('signin')">Sign In</button>
+    <button id="btnSignUp"  onclick="openAuthModal('signup')">Sign Up</button>
+    <button id="btnSignOut" class="hidden" onclick="document.getElementById('btnSignOut').dispatchEvent(new Event('click'))">Sign Out</button>
+    <button id="darkToggle" class="dark-toggle">☀️ Light</button>
+  </div>
+  <div class="hamburger" id="hamburger" aria-label="Menu">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════════
+     HERO SECTION
+════════════════════════════════════════════════════════ -->
+<section id="heroSection">
+  <div class="hero">
+    <div class="hero-bg"></div>
+    <div class="container">
+      <div class="hero-eyebrow">🔥 India's #1 Job Discovery Platform</div>
+      <h1>Find Jobs That<br/><em>Actually Pay</em></h1>
+      <p>Thousands of verified jobs across IT, Government, Finance, Remote & more. Unlock premium listings with full details.</p>
+
+      <div class="hero-search">
+        <input type="text" id="heroSearch" placeholder="Search by title, company, or location…"
+               onkeydown="if(event.key==='Enter') handleSearch()" />
+        <button onclick="handleSearch()">Search Jobs</button>
+      </div>
+
+      <div class="hero-stats">
+        <div>
+          <div class="hero-stat-value" id="statTotalJobs">—</div>
+          <div class="hero-stat-label">Live Jobs</div>
+        </div>
+        <div>
+          <div class="hero-stat-value">10+</div>
+          <div class="hero-stat-label">Categories</div>
+        </div>
+        <div>
+          <div class="hero-stat-value">₹99</div>
+          <div class="hero-stat-label">From / Unlock</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ─── CATEGORIES ──────────────────────────────────── -->
+  <section class="categories-section" id="categoriesSection">
+    <div class="container">
+      <div class="section-header">
+        <h2>Browse by Category</h2>
+        <p>Explore curated job listings across every sector</p>
+        <div class="section-line"></div>
+      </div>
+      <div class="categories-grid" id="categoriesGrid">
+        <!-- Rendered by script.js → renderCategories() -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ─── JOBS SECTION ────────────────────────────────── -->
+  <section class="jobs-section" id="jobsSection">
+    <div class="container">
+      <div class="section-header">
+        <h2>Latest Opportunities</h2>
+        <p>Fresh jobs updated daily via Apify</p>
+        <div class="section-line"></div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="jobs-toolbar">
+        <div class="jobs-toolbar-left">
+          <select class="filter-select" id="sortSelect" onchange="applyFilters()">
+            <option value="newest">Newest First</option>
+            <option value="salary">Highest Salary</option>
+            <option value="free_first">Free Jobs First</option>
+            <option value="premium_first">Premium First</option>
+          </select>
+          <select class="filter-select" id="locationFilter" onchange="applyFilters()">
+            <option value="">All Locations</option>
+            <option value="remote">Remote</option>
+            <option value="bangalore">Bangalore</option>
+            <option value="mumbai">Mumbai</option>
+            <option value="delhi">Delhi</option>
+            <option value="hyderabad">Hyderabad</option>
+            <option value="kolkata">Kolkata</option>
+          </select>
+        </div>
+        <span class="jobs-count" id="jobsCount">Loading jobs…</span>
+      </div>
+
+      <!-- Jobs Grid -->
+      <div class="jobs-grid" id="jobsGrid">
+        <!-- Rendered by script.js → renderJobs() -->
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination" id="pagination"></div>
+    </div>
+  </section>
+</section><!-- end #heroSection -->
+
+<!-- ═══════════════════════════════════════════════════════
+     DASHBOARD SECTION
+════════════════════════════════════════════════════════ -->
+<section class="dashboard-section hidden" id="dashboardSection">
+  <div class="container">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:32px">
+      <button onclick="backToHome()" style="background:var(--bg-elevated);border:1px solid var(--bg-border);color:var(--text-secondary);padding:10px 16px;border-radius:var(--radius-sm);font-size:0.9rem;transition:var(--transition)" onmouseover="this.style.color='var(--text-primary)'" onmouseout="this.style.color='var(--text-secondary)'">← Back</button>
+      <h2 style="font-family:var(--font-display);font-size:1.5rem;font-weight:700">My Dashboard</h2>
+    </div>
+
+    <div class="dashboard-grid">
+      <!-- Sidebar -->
+      <aside class="dashboard-sidebar">
+        <div class="dashboard-profile">
+          <div class="avatar" id="dashAvatar">U</div>
+          <div class="dashboard-name" id="dashName">User</div>
+          <div class="dashboard-email" id="dashEmail">user@email.com</div>
+        </div>
+        <nav class="dashboard-nav">
+          <div class="dashboard-nav-item active" onclick="showDashPanel('panelOverview')">
+            📊 Overview
+          </div>
+          <div class="dashboard-nav-item" onclick="showDashPanel('panelUnlocked')">
+            🔓 Unlocked Jobs
+          </div>
+          <div class="dashboard-nav-item" onclick="showDashPanel('panelTransactions')">
+            💳 Transactions
+          </div>
+          <div class="dashboard-nav-item" onclick="showDashPanel('panelBrowse')">
+            🔍 Browse Jobs
+          </div>
+        </nav>
+      </aside>
+
+      <!-- Main content -->
+      <main class="dashboard-content">
+        <!-- Overview Panel -->
+        <div class="dashboard-panel active" id="panelOverview">
+          <div class="dashboard-stats">
+            <div class="stat-card">
+              <div class="stat-value" id="statUnlocked">0</div>
+              <div class="stat-label">Jobs Unlocked</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="statSpent">₹0</div>
+              <div class="stat-label">Total Spent</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="statJobs">0</div>
+              <div class="stat-label">Total Jobs Available</div>
+            </div>
+          </div>
+          <div style="background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--radius-lg);padding:24px">
+            <h3 style="font-family:var(--font-display);font-weight:700;margin-bottom:16px">Recent Unlocks</h3>
+            <div id="purchasedJobsList">
+              <p style="color:var(--text-muted);font-size:0.9rem">No premium jobs unlocked yet.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Unlocked Jobs Panel -->
+        <div class="dashboard-panel" id="panelUnlocked">
+          <div style="background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--radius-lg);padding:24px">
+            <h3 style="font-family:var(--font-display);font-weight:700;margin-bottom:16px">🔓 Your Unlocked Jobs</h3>
+            <div id="purchasedJobsList2">
+              <p style="color:var(--text-muted);font-size:0.9rem">Premium jobs you've unlocked will appear here.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transactions Panel -->
+        <div class="dashboard-panel" id="panelTransactions">
+          <div style="background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--radius-lg);padding:24px;overflow-x:auto">
+            <h3 style="font-family:var(--font-display);font-weight:700;margin-bottom:16px">💳 Payment History</h3>
+            <div id="transactionHistory">
+              <p style="color:var(--text-muted);font-size:0.9rem">No transactions yet.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Browse Panel (shortcut back) -->
+        <div class="dashboard-panel" id="panelBrowse">
+          <div style="text-align:center;padding:60px 24px">
+            <div style="font-size:3rem;margin-bottom:16px">🔍</div>
+            <h3 style="font-family:var(--font-display);font-weight:700;font-size:1.4rem;margin-bottom:12px">Ready to explore more jobs?</h3>
+            <p style="color:var(--text-secondary);margin-bottom:24px">Head back to the job listings to discover new opportunities.</p>
+            <button onclick="backToHome()" style="background:var(--amber);color:#000;padding:14px 32px;border-radius:var(--radius-sm);font-weight:700;font-size:1rem;cursor:pointer;transition:var(--transition)">Browse All Jobs →</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════
+     FOOTER
+════════════════════════════════════════════════════════ -->
+<footer>
+  <div class="footer-brand">Job<span>Vault</span></div>
+  <p style="margin-top:8px">Powered by Apify · Firebase · Razorpay</p>
+  <p style="margin-top:8px">© 2025 JobVault. Built with ❤️ for job seekers across India.</p>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════════
+     MODALS
+════════════════════════════════════════════════════════ -->
+
+<!-- Auth Modal -->
+<div class="modal-overlay" id="authModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('authModal')">✕</button>
+    <h2>Welcome to JobVault</h2>
+    <p class="subtitle">Sign in or create an account to unlock premium jobs</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" data-tab="signin" onclick="switchAuthTab('signin')">Sign In</button>
+      <button class="auth-tab"        data-tab="signup" onclick="switchAuthTab('signup')">Sign Up</button>
+    </div>
+
+    <!-- Sign In Form -->
+    <div id="signinForm">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="signinEmail" class="form-input" placeholder="you@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signinPassword" class="form-input" placeholder="Your password" />
+      </div>
+      <div class="form-error" id="signinError"></div>
+      <button class="btn-primary" id="signinBtn">Sign In →</button>
+    </div>
+
+    <!-- Sign Up Form -->
+    <div id="signupForm" style="display:none">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" id="signupName" class="form-input" placeholder="Your full name" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="signupEmail" class="form-input" placeholder="you@email.com" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input type="password" id="signupPassword" class="form-input" placeholder="Min. 6 characters" />
+      </div>
+      <div class="form-error" id="signupError"></div>
+      <button class="btn-primary" id="signupBtn">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal-overlay" id="paymentModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('paymentModal')">✕</button>
+    <h2>Unlock Premium Job</h2>
+    <p class="subtitle">One-time payment to access full job details</p>
+
+    <div class="payment-job-preview">
+      <div class="payment-job-title" id="payJobTitle">Job Title</div>
+      <div class="payment-job-company" id="payJobCompany">Company Name</div>
+    </div>
+
+    <div class="payment-amount" id="payAmount">₹99 <span>one-time</span></div>
+
+    <div class="payment-features">
+      <div class="payment-feature">
+        <span class="payment-feature-icon">✓</span>
+        <span>Full job description & requirements</span>
+      </div>
+      <div class="payment-feature">
+        <span class="payment-feature-icon">✓</span>
+        <span>Direct application link</span>
+      </div>
+      <div class="payment-feature">
+        <span class="payment-feature-icon">✓</span>
+        <span>Contact details & HR info</span>
+      </div>
+      <div class="payment-feature">
+        <span class="payment-feature-icon">✓</span>
+        <span>Lifetime access to this listing</span>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="initiatePayment()">Pay with Razorpay 🔒</button>
+    <p style="text-align:center;color:var(--text-muted);font-size:0.78rem;margin-top:12px">
+      Secured by Razorpay · 256-bit SSL encryption
+    </p>
+  </div>
+</div>
+
+<!-- Job Detail Modal -->
+<div class="modal-overlay" id="jobDetailModal">
+  <div class="modal" style="max-width:620px">
+    <button class="modal-close" onclick="closeModal('jobDetailModal')">✕</button>
+    <div id="jobDetailContent">
+      <!-- Rendered dynamically -->
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ═══════════════════════════════════════════════════════
+     SCRIPTS
+════════════════════════════════════════════════════════ -->
+<script type="module" src="script.js"></script>
+
+<script>
+  // Update stat counter once jobs load
+  const observer = new MutationObserver(() => {
+    const count = document.querySelectorAll('.job-card').length;
+    const totalEl = document.getElementById('statTotalJobs');
+    if (totalEl && count > 0) totalEl.textContent = count + '+';
+  });
+  const grid = document.getElementById('jobsGrid');
+  if (grid) observer.observe(grid, { childList: true });
+
+  // Location filter integration
+  document.getElementById('locationFilter')?.addEventListener('change', function() {
+    window._locationFilter = this.value.toLowerCase();
+    // Integrate with applyFilters in script.js via global override
+    if (typeof applyFilters === 'function') applyFilters();
+  });
+</script>
+</body>
+</html>
